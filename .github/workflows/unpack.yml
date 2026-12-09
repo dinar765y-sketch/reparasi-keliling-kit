@@ -1,0 +1,32 @@
+name: Unpack upload
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the uploaded zip into the repo
+        run: |
+          ls -la reparasi-keliling-kit.zip
+          unzip -o reparasi-keliling-kit.zip
+          rm reparasi-keliling-kit.zip
+          ls -la
+          test -f src/videos/18_reparasi_keliling/timeline.ts && echo "story OK" || (echo "story MISSING"; exit 1)
+          test -f public/18_reparasi_keliling/vo_track.mp3 && echo "vo_track OK" || (echo "vo_track MISSING"; exit 1)
+      - name: Commit the unpacked tree (never workflow files)
+        run: |
+          git config user.name "reparasi-keliling-kit-upload"
+          git config user.email "upload@local"
+          git add -A
+          git reset -q .github/workflows/render-reparasi-keliling.yml 2>/dev/null || true
+          git checkout -- .github/workflows/render-reparasi-keliling.yml 2>/dev/null || true
+          git status --short | head -100
+          git commit -m "Reparasi Keliling KIT v1 (18_reparasi_keliling)" || echo "nothing to commit"
+          git push
